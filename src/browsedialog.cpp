@@ -41,6 +41,7 @@ bool BrowseDialog::exec() {
 	directoryEnter(path);
 
 	string preview = getPreview(selected);
+	string cachedPreview;
 
 	// this->description = getFilter();
 
@@ -67,6 +68,13 @@ bool BrowseDialog::exec() {
 
 		if (showDirectories && allowDirUp && path != "/")
 			buttons.push_back({"x", gmenu2x->tr["Folder up"]});
+
+		// keep only the current preview in memory
+		string previewKey = preview + (gmenu2x->confStr["previewMode"] == "Backdrop" ? "" : "scaled");
+		if (cachedPreview != previewKey) {
+			if (!cachedPreview.empty()) gmenu2x->sc.del(cachedPreview);
+			cachedPreview = gmenu2x->sc.exists(previewKey) ? "" : previewKey;
+		}
 
 		if (gmenu2x->confStr["previewMode"] == "Backdrop") {
 			if (!(preview.empty() || preview == "#"))
@@ -112,7 +120,7 @@ bool BrowseDialog::exec() {
 			}
 
 			if (gmenu2x->confStr["previewMode"] != "Backdrop") {
-				Surface anim = new Surface(gmenu2x->s);
+				Surface anim(gmenu2x->s);
 				if (preview.empty() || preview == "#") { // hide preview
 					 while (animation > 0) {
 						animation -= gmenu2x->skinConfInt["previewWidth"] / 8;
@@ -162,9 +170,11 @@ bool BrowseDialog::exec() {
 
 		if (gmenu2x->input[UP] || gmenu2x->input.hatEvent(DUP) == DUP) {
 			selected--;
+			if (selected < 0) selected = this->size() - 1;
 			preview = getPreview(selected);
 		} else if (gmenu2x->input[DOWN] || gmenu2x->input.hatEvent(DDOWN) == DDOWN) {
 			selected++;
+			if (selected >= this->size()) selected = 0;
 			preview = getPreview(selected);
 		} else if (gmenu2x->input[LEFT] || gmenu2x->input.hatEvent(DLEFT) == DLEFT) {
 			selected -= numRows;
