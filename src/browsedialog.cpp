@@ -52,6 +52,13 @@ bool BrowseDialog::exec() {
 
 		bool inputAction = false;
 
+		// keep only the current preview in memory
+		string previewKey = preview + (gmenu2x->confStr["previewMode"] == "Backdrop" ? "" : "scaled");
+		if (cachedPreview != previewKey) {
+			if (!cachedPreview.empty()) gmenu2x->sc.del(cachedPreview);
+			cachedPreview = gmenu2x->sc.exists(previewKey) ? "" : previewKey;
+		}
+
 		buttons.clear();
 		if (alphanum_timer != NULL) {
 			int c = toupper(getFileName(selected).at(0));
@@ -69,13 +76,6 @@ bool BrowseDialog::exec() {
 
 		if (showDirectories && allowDirUp && path != "/")
 			buttons.push_back({"x", gmenu2x->tr["Folder up"]});
-
-		// keep only the current preview in memory
-		string previewKey = preview + (gmenu2x->confStr["previewMode"] == "Backdrop" ? "" : "scaled");
-		if (cachedPreview != previewKey) {
-			if (!cachedPreview.empty()) gmenu2x->sc.del(cachedPreview);
-			cachedPreview = gmenu2x->sc.exists(previewKey) ? "" : previewKey;
-		}
 
 		if (gmenu2x->confStr["previewMode"] == "Backdrop") {
 			if (!(preview.empty() || preview == "#"))
