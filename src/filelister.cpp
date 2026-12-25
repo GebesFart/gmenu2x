@@ -48,7 +48,7 @@ void FileLister::browse() {
 		struct stat st;
 		struct dirent **dptr;
 
-		int i = 0, n = scandir(path.c_str(), &dptr, NULL, alphasort);
+		int i = -1, n = scandir(path.c_str(), &dptr, NULL, alphasort);
 
 		if (n < 0) {
 			ERROR("scandir(%s)", path.c_str());
