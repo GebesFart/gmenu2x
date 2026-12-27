@@ -15,6 +15,30 @@ uint32_t hideAlphaNum(uint32_t interval, void *param) {
 	return 0;
 };
 
+#define PREVIEW_CACHE_SIZE (4 * 1024 * 1024)
+
+// previews loaded by the browser, freed when it closes
+struct PreviewCache {
+	SurfaceCollection &sc;
+	vector<string> keys; // oldest first
+
+	PreviewCache(SurfaceCollection &sc) : sc(sc) {}
+	~PreviewCache() { trim(0); }
+
+	// keep the newest previews that fit in maxBytes, free the rest
+	void trim(uint32_t maxBytes) {
+		uint32_t bytes = 0, i = keys.size();
+		while (i > 0) {
+			Surface *s = sc.exists(keys[i - 1]) ? sc[keys[i - 1]] : NULL;
+			if (s != NULL && s->raw != NULL) bytes += s->raw->pitch * s->raw->h;
+			if (bytes >= maxBytes) break;
+			i--;
+		}
+		for (uint32_t k = 0; k < i; k++) sc.del(keys[k]);
+		keys.erase(keys.begin(), keys.begin() + i);
+	}
+};
+
 BrowseDialog::BrowseDialog(GMenu2X *gmenu2x, const string &title, const string &description, const string &icon):
 Dialog(gmenu2x, title, description, icon) {
 	setPath(gmenu2x->confStr["homePath"]);
@@ -42,7 +66,7 @@ bool BrowseDialog::exec() {
 	directoryEnter(path);
 
 	string preview = getPreview(selected);
-	string cachedPreview;
+	PreviewCache previewCache(gmenu2x->sc);
 
 	// this->description = getFilter();
 
@@ -52,11 +76,10 @@ bool BrowseDialog::exec() {
 
 		bool inputAction = false;
 
-		// keep only the current preview in memory
 		string previewKey = preview + (gmenu2x->confStr["previewMode"] == "Backdrop" ? "" : "scaled");
-		if (cachedPreview != previewKey) {
-			if (!cachedPreview.empty()) gmenu2x->sc.del(cachedPreview);
-			cachedPreview = gmenu2x->sc.exists(previewKey) ? "" : previewKey;
+		if (!preview.empty() && preview != "#" && !gmenu2x->sc.exists(previewKey)) {
+			previewCache.trim(PREVIEW_CACHE_SIZE);
+			previewCache.keys.push_back(previewKey);
 		}
 
 		buttons.clear();
@@ -219,8 +242,7 @@ bool BrowseDialog::exec() {
 			if (!((gmenu2x->confStr["previewMode"] != "Backdrop") && !(preview.empty() || preview == "#")))
 				return false; // close only if preview is empty.
 			preview = "";
-		} else if (gmenu2x->input[MANUAL]) {
-			if (fileCount() == 0) continue;
+		} else if (gmenu2x->input[MANUAL] && fileCount() > 0) {
 			alphanum_timer = SDL_AddTimer(1500, hideAlphaNum, (void*)false);
 			selected = (rand() % fileCount()) + dirCount();
 			preview = getPreview(selected);
