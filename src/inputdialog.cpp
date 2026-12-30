@@ -100,7 +100,7 @@ void InputDialog::setKeyboard(int kb) {
 }
 
 bool InputDialog::exec() {
-	Surface *bg = new Surface(gmenu2x->s);
+	Surface bg(gmenu2x->s);
 
 	SDL_Rect box = {gmenu2x->listRect.x + 2, 0, gmenu2x->listRect.w - 4, gmenu2x->font->getHeight() + 4};
 	box.y = kbRect.y - box.h;
@@ -108,22 +108,22 @@ bool InputDialog::exec() {
 	uint32_t caretTick = 0, curTick;
 	bool caretOn = true;
 
-	bg->box(gmenu2x->bottomBarRect, (RGBAColor){0,0,0,255});
+	bg.box(gmenu2x->bottomBarRect, (RGBAColor){0,0,0,255});
 
 	gmenu2x->s->box(gmenu2x->bottomBarRect, gmenu2x->skinConfColors[COLOR_BOTTOM_BAR_BG]);
 
-	gmenu2x->drawButton(bg, "r", gmenu2x->tr["Space"],
-	gmenu2x->drawButton(bg, "l", gmenu2x->tr["Backspace"],
-	gmenu2x->drawButton(bg, "y", gmenu2x->tr["Shift"],
-	gmenu2x->drawButton(bg, "start", gmenu2x->tr["Save"],
-	gmenu2x->drawButton(bg, "b", gmenu2x->tr["Exit"]
+	gmenu2x->drawButton(&bg, "r", gmenu2x->tr["Space"],
+	gmenu2x->drawButton(&bg, "l", gmenu2x->tr["Backspace"],
+	gmenu2x->drawButton(&bg, "y", gmenu2x->tr["Shift"],
+	gmenu2x->drawButton(&bg, "start", gmenu2x->tr["Save"],
+	gmenu2x->drawButton(&bg, "b", gmenu2x->tr["Exit"]
 	)))));
 
 	while (true) {
 		SDL_RemoveTimer(wakeUpTimer);
 		wakeUpTimer = SDL_AddTimer(500, gmenu2x->input.wakeUp, (void*)false);
 
-		bg->blit(gmenu2x->s,0,0);
+		bg.blit(gmenu2x->s,0,0);
 
 		gmenu2x->s->box(gmenu2x->listRect.x, box.y - 2, gmenu2x->listRect.w, box.h + 2, (RGBAColor){0,0,0,220});
 		gmenu2x->s->box(box, (RGBAColor){0x33,0x33,0x33,220});
@@ -162,6 +162,8 @@ bool InputDialog::exec() {
 }
 
 void InputDialog::backspace() {
+	if (input.empty()) return;
+
 	// check for utf8 characters
 	input = input.substr(0, input.length() - (gmenu2x->font->utf8Code(input[input.length() - 2]) ? 2 : 1));
 }

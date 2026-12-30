@@ -53,9 +53,14 @@ void TerminalDialog::exec(string cmd) {
 
 	gmenu2x->powerManager->clearTimer();
 
+	text.assign(1, "");
 	while (!feof(pipe) && fgets(buffer, 128, pipe) != NULL) {
 		rawText += buffer;
-		split(text, rawText, "\r\n");
+		for (char *c = buffer; *c; c++) {
+			if (*c == '\n') text.push_back("");
+			else if (*c == '\t') text.back() += "    ";
+			else if (*c != '\r') text.back() += *c;
+		}
 		lineWidth = drawText(&text, firstCol, -1, rowsPerPage);
 	}
 
